@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Calendar Notion Widget</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter / Roboto-style Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        gcal: {
+                            bg: '#131314',
+                            header: '#1b1b1b',
+                            grid: '#2d2e30',
+                            text: '#e3e3e3',
+                            muted: '#9aa0a6',
+                            blue: '#a8c7fa',
+                            blueText: '#062e6f',
+                            btnBorder: '#5f6368',
+                            holiday: '#4fa36b',
+                            birthday: '#c58af9',
+                            red: '#f28b82'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Sleek dark scrollbar matching Google Calendar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #131314;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #444746;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #5f6368;
+        }
+    </style>
+</head>
+<body class="bg-gcal-header text-gcal-text font-sans antialiased h-screen overflow-hidden flex flex-col">
+
+    <!-- Top Google Calendar Header Bar -->
+    <header class="h-14 px-3 sm:px-4 flex items-center justify-between bg-gcal-header border-b border-gcal-grid/60 shrink-0 select-none">
+        <!-- Left Controls: Today, Arrows, Month/Year -->
+        <div class="flex items-center space-x-2 sm:space-x-4">
+            <button id="todayBtn" class="px-4 py-1.5 rounded-full border border-gcal-btnBorder hover:bg-white/10 text-xs sm:text-sm font-medium transition">
+                Today
+            </button>
+            <div class="flex items-center space-x-0.5 text-gcal-text">
+                <button id="prevBtn" title="Previous Week" class="p-1.5 rounded-full hover:bg-white/10 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </button>
+                <button id="nextBtn" title="Next Week" class="p-1.5 rounded-full hover:bg-white/10 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </button>
+            </div>
+            <h1 id="headerMonthYear" class="text-base sm:text-xl font-normal tracking-tight text-gcal-text truncate">
+                December 2026
+            </h1>
+        </div>
+
+        <!-- Right Controls: Search, Help, Settings, View Dropdown, Toggle -->
+        <div class="flex items-center space-x-1.5 sm:space-x-2.5">
+            <button id="openGcalBtn" title="Open Google Calendar" class="hidden sm:flex p-2 rounded-full hover:bg-white/10 text-gcal-text transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+            </button>
+            <button id="settingsBtn" title="Connect Google Calendar URL" class="p-2 rounded-full hover:bg-white/10 text-gcal-text transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+            </button>
+
+            <!-- Week Pill Selector -->
+            <div class="relative">
+                <select id="viewSelect" class="appearance-none bg-transparent border border-gcal-btnBorder hover:bg-white/10 rounded-full pl-3.5 pr-7 py-1.5 text-xs sm:text-sm font-medium text-gcal-text cursor-pointer focus:outline-none">
+                    <option value="week" class="bg-gcal-header text-gcal-text">Week</option>
+                    <option value="embed" class="bg-gcal-header text-gcal-text">Live Embed</option>
+                </select>
+                <svg class="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-gcal-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+            </div>
+
+            <!-- Calendar / Tasks Segmented Toggle -->
+            <div class="hidden sm:flex items-center border border-gcal-btnBorder rounded-full overflow-hidden">
+                <button class="px-2.5 py-1.5 bg-[#004a77] text-gcal-blue" title="Calendar View">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </button>
+                <button id="openTasksHint" class="px-2.5 py-1.5 hover:bg-white/10 text-gcal-text" title="Connect Calendar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Collapsible Google Calendar Connection Panel -->
+    <div id="setupBanner" class="hidden px-4 py-2.5 bg-[#1e2430] border-b border-gcal-grid text-xs flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
+        <span class="text-gcal-blue font-medium shrink-0">Connect Google Calendar:</span>
+        <input id="calendarUrlInput" type="text" placeholder="Paste Google Calendar Embed URL or Gmail address..." class="flex-1 px-3 py-1.5 rounded-lg bg-gcal-bg border border-gcal-btnBorder text-gcal-text text-xs focus:outline-none focus:border-gcal-blue">
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button id="saveCalendarBtn" class="px-3 py-1.5 rounded-full bg-gcal-blue text-gcal-blueText font-semibold hover:opacity-90 transition">
+                Connect
+            </button>
+            <button id="resetDemoBtn" class="px-3 py-1.5 rounded-full border border-gcal-btnBorder hover:bg-white/10 text-gcal-text transition">
+                Preview
+            </button>
+            <button id="closeSettingsBtn" class="p-1 text-gcal-muted hover:text-white">&times;</button>
+        </div>
+        <span id="messageBox" class="hidden text-[11px] font-medium text-emerald-400"></span>
+    </div>
+
+    <!-- Main Calendar Surface -->
+    <main class="flex-1 flex flex-col overflow-hidden bg-gcal-bg rounded-tl-2xl sm:mx-2 sm:mb-2 border border-gcal-grid/40">
+        
+        <!-- Native Google Calendar Dark Week View -->
+        <div id="weekViewWrapper" class="flex-1 flex flex-col overflow-hidden">
+            
+            <!-- Sticky Day Headers + All-Day Row -->
+            <div class="border-b border-gcal-grid bg-gcal-bg shrink-0">
+                <!-- Day Labels Grid -->
+                <div id="daysHeaderRow" class="grid grid-cols-[56px_repeat(7,1fr)] text-center pt-2.5 pb-1">
+                    <!-- Populated via JS -->
+                </div>
+                <!-- GMT+8 & All-Day Events Row -->
+                <div class="grid grid-cols-[56px_repeat(7,1fr)] min-h-[28px] pb-1.5 items-start">
+                    <div class="text-[10px] text-gcal-muted text-right pr-2 pt-1 select-none">GMT+8</div>
+                    <div id="allDayRow" class="col-span-7 grid grid-cols-7 gap-px px-px">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable Hourly Grid -->
+            <div id="timeGridScroll" class="flex-1 overflow-y-auto overflow-x-auto relative">
+                <div class="grid grid-cols-[56px_repeat(7,1fr)] min-w-[600px] relative">
+                    <!-- Time Labels Column -->
+                    <div id="timeLabelsCol" class="flex flex-col select-none">
+                        <!-- Populated via JS -->
+                    </div>
+                    <!-- 7 Day Columns -->
+                    <div id="dayColumnsGrid" class="col-span-7 grid grid-cols-7 relative">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Google Calendar Iframe Embed -->
+        <div id="liveFrameWrapper" class="hidden flex-1 w-full h-full bg-white">
+            <iframe id="googleCalendarIframe" src="" style="border: 0" width="100%" height="100%" frameborder="0" scrolling="no" class="w-full h-full"></iframe>
+        </div>
+
+    </main>
+
+    <script>
+        // --- State & Elements ---
+        const STORAGE_KEY_URL = 'notion_gcal_embed_url';
+        const HOUR_HEIGHT = 48; // px per hour row
+
+        const headerMonthYear = document.getElementById('headerMonthYear');
+        const todayBtn = document.getElementById('todayBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const viewSelect = document.getElementById('viewSelect');
+        const openGcalBtn = document.getElementById('openGcalBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const openTasksHint = document.getElementById('openTasksHint');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const setupBanner = document.getElementById('setupBanner');
+        const calendarUrlInput = document.getElementById('calendarUrlInput');
+        const saveCalendarBtn = document.getElementById('saveCalendarBtn');
+        const resetDemoBtn = document.getElementById('resetDemoBtn');
+        const messageBox = document.getElementById('messageBox');
+
+        const weekViewWrapper = document.getElementById('weekViewWrapper');
+        const liveFrameWrapper = document.getElementById('liveFrameWrapper');
+        const googleCalendarIframe = document.getElementById('googleCalendarIframe');
+
+        const daysHeaderRow = document.getElementById('daysHeaderRow');
+        const allDayRow = document.getElementById('allDayRow');
+        const timeLabelsCol = document.getElementById('timeLabelsCol');
+        const dayColumnsGrid = document.getElementById('dayColumnsGrid');
+        const timeGridScroll = document.getElementById('timeGridScroll');
+
+        // Anchor to the current week (starts Sunday)
+        const TODAY = new Date();
+        let currentWeekStart = getSunday(TODAY);
+
+        // Built-in all-day events matching screenshot (YYYY-MM-DD)
+        const ALL_DAY_EVENTS = [
+            { date: '2026-12-24', title: 'Christmas Eve', bg: '#4fa36b', text: '#0b2213' },
+            { date: '2026-12-25', title: "🎂 Mei's birthday", bg: '#c58af9', text: '#211033' },
+            { date: '2026-12-25', title: 'Christmas Day', bg: '#4fa36b', text: '#0b2213' }
+        ];
+
+        function getSunday(date) {
+            const d = new Date(date);
+            d.setHours(0, 0, 0, 0);
+            d.setDate(d.getDate() - d.getDay());
+            return d;
+        }
+
+        function formatDateKey(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function showMessage(text) {
+            messageBox.textContent = text;
+            messageBox.classList.remove('hidden');
+            setTimeout(() => messageBox.classList.add('hidden'), 3500);
+        }
+
+        function formatHour(hour) {
+            if (hour === 0) return '';
+            const suffix = hour < 12 ? 'AM' : 'PM';
+            const display = hour % 12 === 0 ? 12 : hour % 12;
+            return `${display} ${suffix}`;
+        }
+
+        // --- Render Week View ---
+        function renderWeekView() {
+            const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+            const todayKey = formatDateKey(TODAY);
+
+            // Header Month/Year (based on middle of displayed week)
+            const midWeek = new Date(currentWeekStart);
+            midWeek.setDate(midWeek.getDate() + 3);
+            headerMonthYear.textContent = midWeek.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+            // Render Day Headers
+            daysHeaderRow.innerHTML = '<div></div>';
+            allDayRow.innerHTML = '';
+
+            for (let i = 0; i < 7; i++) {
+                const dayDate = new Date(currentWeekStart);
+                dayDate.setDate(dayDate.getDate() + i);
+                const dateKey = formatDateKey(dayDate);
+                const isToday = dateKey === todayKey;
+
+                // Day label cell
+                const headerCell = document.createElement('div');
+                headerCell.className = 'flex flex-col items-center justify-center';
+                headerCell.innerHTML = `
+                    <span class="text-[11px] font-medium tracking-wide ${isToday ? 'text-gcal-blue' : 'text-gcal-muted'}">${dayNames[i]}</span>
+                    <div class="mt-1 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-lg sm:text-xl font-normal transition ${
+                        isToday ? 'bg-gcal-blue text-gcal-blueText font-medium' : 'text-gcal-text hover:bg-white/10 cursor-pointer'
+                    }">${dayDate.getDate()}</div>
+                `;
+                daysHeaderRow.appendChild(headerCell);
+
+                // All-day event cell
+                const allDayCell = document.createElement('div');
+                allDayCell.className = 'flex flex-col gap-1 px-0.5 min-h-[22px]';
+                const dayEvents = ALL_DAY_EVENTS.filter(ev => ev.date === dateKey);
+                dayEvents.forEach(ev => {
+                    const pill = document.createElement('div');
+                    pill.className = 'px-2 py-0.5 rounded text-[11px] font-medium truncate cursor-pointer hover:brightness-110 transition';
+                    pill.style.backgroundColor = ev.bg;
+                    pill.style.color = ev.text;
+                    pill.textContent = ev.title;
+                    allDayCell.appendChild(pill);
+                });
+                allDayRow.appendChild(allDayCell);
+            }
+
+            // Render Time Labels (0 to 23)
+            timeLabelsCol.innerHTML = '';
+            for (let h = 0; h < 24; h++) {
+                const label = document.createElement('div');
+                label.className = 'text-[10px] text-gcal-muted text-right pr-2 relative';
+                label.style.height = `${HOUR_HEIGHT}px`;
+                if (h > 0) {
+                    label.innerHTML = `<span class="relative -top-2">${formatHour(h)}</span>`;
+                }
+                timeLabelsCol.appendChild(label);
+            }
+
+            // Render 7 Day Columns + Horizontal Grid Lines + Red Current Time Line
+            dayColumnsGrid.innerHTML = '';
+            for (let i = 0; i < 7; i++) {
+                const dayDate = new Date(currentWeekStart);
+                dayDate.setDate(dayDate.getDate() + i);
+                const dateKey = formatDateKey(dayDate);
+                const isToday = dateKey === todayKey;
+
+                const col = document.createElement('div');
+                col.className = 'border-l border-gcal-grid relative flex flex-col';
+
+                for (let h = 0; h < 24; h++) {
+                    const slot = document.createElement('div');
+                    slot.className = 'border-b border-gcal-grid/80 w-full';
+                    slot.style.height = `${HOUR_HEIGHT}px`;
+                    col.appendChild(slot);
+                }
+
+                // Current time red line indicator
+                if (isToday) {
+                    const nowMinutes = TODAY.getHours() * 60 + TODAY.getMinutes();
+                    const topPx = (nowMinutes / 60) * HOUR_HEIGHT;
+                    const timeLine = document.createElement('div');
+                    timeLine.className = 'absolute left-0 right-0 flex items-center pointer-events-none z-10';
+                    timeLine.style.top = `${topPx}px`;
+                    timeLine.innerHTML = `
+                        <div class="w-2.5 h-2.5 rounded-full bg-gcal-red -ml-[5px] shrink-0"></div>
+                        <div class="h-[2px] bg-gcal-red w-full"></div>
+                    `;
+                    col.appendChild(timeLine);
+                }
+
+                dayColumnsGrid.appendChild(col);
+            }
+        }
+
+        function loadCalendarUrl(url) {
+            if (url && url.trim() !== '') {
+                let embedUrl = url.trim();
+                if (!embedUrl.startsWith('http') && embedUrl.includes('@')) {
+                    embedUrl = `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(embedUrl)}&ctz=Asia%2FManila&mode=WEEK&bgcolor=%23131314`;
+                }
+                googleCalendarIframe.src = embedUrl;
+                liveFrameWrapper.classList.remove('hidden');
+                weekViewWrapper.classList.add('hidden');
+                viewSelect.value = 'embed';
+                calendarUrlInput.value = url;
+            } else {
+                googleCalendarIframe.src = '';
+                liveFrameWrapper.classList.add('hidden');
+                weekViewWrapper.classList.remove('hidden');
+                viewSelect.value = 'week';
+            }
+        }
+
+        // --- Event Listeners ---
+        todayBtn.addEventListener('click', () => {
+            currentWeekStart = getSunday(TODAY);
+            renderWeekView();
+        });
+
+        prevBtn.addEventListener('click', () => {
+            currentWeekStart.setDate(currentWeekStart.getDate() - 7);
+            renderWeekView();
+        });
+
+        nextBtn.addEventListener('click', () => {
+            currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+            renderWeekView();
+        });
+
+        viewSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'embed') {
+                const savedUrl = localStorage.getItem(STORAGE_KEY_URL);
+                if (savedUrl) {
+                    loadCalendarUrl(savedUrl);
+                } else {
+                    setupBanner.classList.remove('hidden');
+                    e.target.value = 'week';
+                }
+            } else {
+                liveFrameWrapper.classList.add('hidden');
+                weekViewWrapper.classList.remove('hidden');
+            }
+        });
+
+        settingsBtn.addEventListener('click', () => setupBanner.classList.toggle('hidden'));
+        openTasksHint.addEventListener('click', () => setupBanner.classList.remove('hidden'));
+        closeSettingsBtn.addEventListener('click', () => setupBanner.classList.add('hidden'));
+        openGcalBtn.addEventListener('click', () => window.open('https://calendar.google.com', '_blank', 'noopener,noreferrer'));
+
+        saveCalendarBtn.addEventListener('click', () => {
+            const val = calendarUrlInput.value.trim();
+            if (!val) return;
+            localStorage.setItem(STORAGE_KEY_URL, val);
+            loadCalendarUrl(val);
+            showMessage('Connected!');
+            setTimeout(() => setupBanner.classList.add('hidden'), 800);
+        });
+
+        resetDemoBtn.addEventListener('click', () => {
+            localStorage.removeItem(STORAGE_KEY_URL);
+            calendarUrlInput.value = '';
+            loadCalendarUrl('');
+            showMessage('Switched to preview');
+        });
+
+        // --- Initialize ---
+        window.addEventListener('load', () => {
+            renderWeekView();
+            // Scroll nicely to near current time (or 1 AM if early morning)
+            const scrollHour = Math.max(0, TODAY.getHours() - 1);
+            timeGridScroll.scrollTop = scrollHour * HOUR_HEIGHT;
+
+            const savedUrl = localStorage.getItem(STORAGE_KEY_URL);
+            if (savedUrl) {
+                loadCalendarUrl(savedUrl);
+            }
+        });
+    </script>
+</body>
+</html>
